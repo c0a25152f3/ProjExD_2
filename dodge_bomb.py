@@ -2,8 +2,7 @@ import os
 import random
 import sys
 import time
-
-import pygame as pg
+import pygame as pg#改行を消しました。
 
 
 WIDTH, HEIGHT = 1100, 650
