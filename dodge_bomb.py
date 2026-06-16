@@ -64,6 +64,21 @@ def gameover(screen: pg.Surface) -> None:
     time.sleep(5)
 
 
+def init_bb_imgs() -> tuple[list[pg.Surface], list[int]]:
+    """
+    爆弾画像リストと加速度リストを生成する
+    戻り値：爆弾Surfaceリスト・加速度リスト
+    """
+    bb_imgs = []
+    for r in range(1, 11):
+        bb_img = pg.Surface((20*r, 20*r))
+        pg.draw.circle(bb_img, (255, 0, 0), (10*r, 10*r), 10*r)
+        bb_img.set_colorkey((0, 0, 0))
+        bb_imgs.append(bb_img)
+    bb_accs = [a for a in range(1, 11)]
+    return bb_imgs, bb_accs
+
+
 def main():
     pg.display.set_caption("逃げろ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
@@ -75,9 +90,8 @@ def main():
     kk_rct.center = 300, 200
 
     # 爆弾の初期設定
-    bb_img = pg.Surface((20, 20))
-    pg.draw.circle(bb_img, (255, 0, 0), (10, 10), 10)
-    bb_img.set_colorkey((0, 0, 0))
+    bb_imgs, bb_accs = init_bb_imgs()
+    bb_img = bb_imgs[0]
     bb_rct = bb_img.get_rect()
     bb_rct.centerx = random.randint(0, WIDTH)
     bb_rct.centery = random.randint(0, HEIGHT)
@@ -105,8 +119,17 @@ def main():
         if check_bound(kk_rct) != (True, True):
             kk_rct.move_ip(-sum_mv[0], -sum_mv[1])
 
-        # 爆弾の移動
-        bb_rct.move_ip(vx, vy)
+        # 爆弾の拡大・加速
+        idx = min(tmr//500, 9)
+        avx = vx * bb_accs[idx]
+        avy = vy * bb_accs[idx]
+        bb_img = bb_imgs[idx]
+        cx, cy = bb_rct.center
+        bb_rct.width = bb_img.get_width()
+        bb_rct.height = bb_img.get_height()
+        bb_rct.center = (cx, cy)
+        bb_rct.move_ip(avx, avy)
+
         # 画面外に出たら速度の符号を反転して跳ね返す
         yoko, tate = check_bound(bb_rct)
         if not yoko:
@@ -119,4 +142,15 @@ def main():
             gameover(screen)
             return
 
-        screen.blit(kk_img)
+        screen.blit(kk_img, kk_rct)
+        screen.blit(bb_img, bb_rct)
+        pg.display.update()
+        tmr += 1
+        clock.tick(50)
+
+
+if __name__ == "__main__":
+    pg.init()
+    main()
+    pg.quit()
+    sys.exit()
